@@ -93,8 +93,9 @@ Dev Container の中と CI では `DJANGO_SETTINGS_MODULE=config.settings_dev` �
 
 ## 公開
 
-**このリポジトリは公開されない。** 公開するのは動いている Web ページだけで、ソースは
-成果物に含めない（リポジトリは完成後も非公開のまま）。
+**成果物は動いている Web ページだけ。** リポジトリは公開（2026-12-10〜。`main` を守るルールセットを
+無料プランで掛けるため）で誰でも読めるが、書けるのは WG のチームと運営だけ。ソースは成果物として案内しない
+（LICENSE も置かない）。**秘密情報は絶対にコミットしない**（一度 push すると、消しても履歴から誰でも読める）。
 
 公開は、**homepage（funitclub.org）の中でこのアプリを動かす**かたちで行う。
 置き場所は 2 つあり、公表できる形になったら移る（URL は変わらない）。
@@ -107,11 +108,12 @@ Dev Container の中と CI では `DJANGO_SETTINGS_MODULE=config.settings_dev` �
 フォルダー名は URL に出ない。**アプリのフォルダー名がそのまま URL** になる
 （`protein` → `/protein/`）。homepage 側で URL を書き足す作業は要らない。
 
-**リポジトリは分けたまま**で、ソースが homepage（公開リポジトリ）に入ることはない。
-homepage のデプロイが、そのときだけこのリポジトリを読んで `wg/<名前>/` に置く。
+**リポジトリは分けたまま**で、ソースが homepage に入ることはない。
+homepage のデプロイが、そのときだけこのリポジトリの `main` を読んで `wg/<名前>/` に置く。
+**`main` に入ったものは、次のデプロイでそのまま本番に載る**（だから `main` はルールセットで守る）。
 
 ```
-funITclub/wg-<名前>（非公開）        ここで開発する
+funITclub/wg-<名前>（公開）          ここで開発する
      ↓ デプロイのときだけ取り込まれる
 App Service の wg/<名前>/            公開はここで動く。URL は /<名前>/
 ```
@@ -182,15 +184,14 @@ App Service の wg/<名前>/            公開はここで動く。URL は /<名
 2. このリポジトリの「**Use this template**」→「**Create a new repository**」。
    - Owner：`funITclub`
    - 名前：`wg-<WG の名前>`（英小文字とハイフン。例：`wg-countdown`）
-   - **Private**（チームの人だけが見られる。org のメンバーの基本権限は「No permission」にしてある）
-3. **main を守る仕組み**は、テンプレートに入っているので作業は要らない。
-   - VS Code の設定（`main` のままコミットしようとすると新しいブランチを作らせる）と、
-     `.githooks/pre-push`（`main` への push を手元で止める。作業部屋を作るときに自動で有効になる）
-   - GitHub の Rulesets（`main` への push を GitHub 側で断る）は、無料プランでは**非公開の
-     リポジトリに掛けられない**。有料の Team プラン（または教育機関向けの無料アップグレード）に
-     したら、Settings → Rules → Rulesets で次を足す：対象は default branch、Restrict deletions・
-     Block force pushes・Require a pull request（承認 1。メンバーが1人の WG は 0）・
-     Require status checks（`test`）
+   - **Public**（誰でも読めるが、書けるのはチームと運営だけ。org のメンバーの基本権限は「No permission」にしてある）
+3. **main を守るルールセットを掛ける**（毎回。テンプレートからは引き継がれない）。
+   homepage と同じルールセット「main」を写す（default branch が対象。削除・強制 push の禁止、
+   PR 必須・承認 1、`test` の成功が必須、admin は PR の上でだけ迂回できる）。コマンドは homepage の
+   [deploy.txt](https://github.com/funITclub/homepage/blob/main/deploy.txt) の「WG のアプリを載せる」。
+   - 手元の仕組みはテンプレートに入っているので作業は要らない：VS Code の設定（`main` のままコミットしようと
+     すると新しいブランチを作らせる）と、`.githooks/pre-push`（`main` への push を手元で止める。作業部屋を
+     作るときに自動で有効になる）
 4. **WG のチームを作って権限を付ける**。権限は人ごとではなく、チームに付ける。
    - チームを作る（org の「Teams」→「New team」）。名前はリポジトリと同じ `wg-<WG の名前>`、
      公開範囲は Visible。作った人（運営）は maintainer として自動で入る。そのままでよい
