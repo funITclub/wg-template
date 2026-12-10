@@ -181,21 +181,30 @@ App Service の wg/<名前>/            公開はここで動く。URL は /<名
 1. **公開サイトに「準備中」で載せる**（WG が立ち上がったらすぐ）。homepage の編集画面
    （`/edit/`）の「WG紹介」→「WGを追加」。状態は「準備中」、「GitHub のチーム」は空欄のまま。
    アプリがまだでも載せる（ほかのメンバーが活動を知って参加できるように）。
-2. このリポジトリの「**Use this template**」→「**Create a new repository**」。
-   - Owner：`funITclub`
-   - 名前：`wg-<WG の名前>`（英小文字とハイフン。例：`wg-countdown`）
-   - **Public**（誰でも読めるが、書けるのはチームと運営だけ。org のメンバーの基本権限は「No permission」にしてある）
-3. **main を守るルールセットを掛ける**（毎回。テンプレートからは引き継がれない）。
-   homepage と同じルールセット「main」を写す（default branch が対象。削除・強制 push の禁止、
-   PR 必須・承認 1、`test` の成功が必須、admin は PR の上でだけ迂回できる）。コマンドは homepage の
-   [deploy.txt](https://github.com/funITclub/homepage/blob/main/deploy.txt) の「WG のアプリを載せる」。
-   - 手元の仕組みはテンプレートに入っているので作業は要らない：VS Code の設定（`main` のままコミットしようと
+2. **リポジトリをコマンドで作る**（homepage を手元に置いたパソコンで。gh に org の管理者のアカウントでログインしておく）。
+   ```bash
+   GH_TOKEN=$(gh auth token --user <org の管理者のアカウント>) \
+     python manage.py wgjoin_create_repo <WG の名前> --description "何を作る WG か"
+   ```
+   `<WG の名前>` は英小文字・数字・ハイフン（例：`countdown` → `wg-countdown`）。この1回で次が済む
+   （何度流してもよい。詳しくは homepage の [deploy.txt](https://github.com/funITclub/homepage/blob/main/deploy.txt) の「WG のアプリを載せる」）。
+   - このテンプレートから、**公開**のリポジトリ `funITclub/wg-<WG の名前>` を作る
+     （誰でも読めるが、書けるのはチームと運営だけ。org のメンバーの基本権限は「No permission」にしてある）
+   - homepage と同じルールセット「main」を掛ける（下の 3）
+   - チーム `wg-<WG の名前>` を作り、Write を付ける（下の 4）
+   - 最後に「確かめました」と出る。出なければ理由を読んで流し直す
+
+   **GitHub の画面の「Use this template」では作らない。** ルールセットとチームが付かない
+   （作ってしまったら、同じコマンドを流せば足りないところが整う）。
+3. **main はルールセットで守る**（2 のコマンドが掛ける。テンプレートからは引き継がれない）。
+   main に入ったものは、次のデプロイでそのまま本番に載るため。中身は homepage と同じで、default branch が対象。
+   削除・強制 push の禁止、PR 必須・承認 1、`test` の成功が必須、admin は PR の上でだけ迂回できる。
+   - 手元の仕組みもテンプレートに入っている：VS Code の設定（`main` のままコミットしようと
      すると新しいブランチを作らせる）と、`.githooks/pre-push`（`main` への push を手元で止める。作業部屋を
      作るときに自動で有効になる）
-4. **WG のチームを作って権限を付ける**。権限は人ごとではなく、チームに付ける。
-   - チームを作る（org の「Teams」→「New team」）。名前はリポジトリと同じ `wg-<WG の名前>`、
-     公開範囲は Visible。作った人（運営）は maintainer として自動で入る。そのままでよい
-   - リポジトリの「Settings → Collaborators and teams」→「Add teams」で、そのチームに **Write** を付ける
+4. **WG のチームと権限**（2 のコマンドが作る）。権限は人ごとではなく、チームに付ける。
+   - チームの名前はリポジトリと同じ `wg-<WG の名前>`、公開範囲は Visible。流した運営が maintainer で入る。そのままでよい
+   - リポジトリの「Settings → Collaborators and teams」で、そのチームに **Write** が付いているのを見られる
    - **メンバーは入れない。** 本人が公開サイトの「WG に参加」から入る（下）
 5. **サイトとつなぐ**。1 で載せた WG の「GitHub のチーム」に `wg-<WG の名前>` を入れて保存する。
    WG 一覧のカードに「WG に参加」が出る。
