@@ -70,6 +70,7 @@ core/                  最初のアプリ。トップページとテストだけ
 .devcontainer/         開発環境（VS Code の Dev Container）の定義
 .vscode/               VS Code の共通設定（F5 の起動構成・タスク）
 .github/workflows/     PR と main への push でテストを流す
+.github/ISSUE_TEMPLATE/  チケット（Issue）のフォーム。バグ・機能・サポート
 ```
 
 ### WG のリポジトリが持つアプリ
@@ -111,8 +112,9 @@ Dev Container の中と CI では `DJANGO_SETTINGS_MODULE=config.settings_dev` �
 
 ## 公開
 
-**このリポジトリは公開されない。** 公開するのは動いている Web ページだけで、ソースは
-成果物に含めない（リポジトリは完成後も非公開のまま）。
+**成果物は動いている Web ページだけ。** リポジトリは公開（2026-12-10〜。`main` を守るルールセットを
+無料プランで掛けるため）で誰でも読めるが、書けるのは WG のチームと運営だけ。ソースは成果物として案内しない
+（LICENSE も置かない）。**秘密情報は絶対にコミットしない**（一度 push すると、消しても履歴から誰でも読める）。
 
 公開は、**homepage（funitclub.org）の中でこのアプリを動かす**かたちで行う。
 置き場所は 2 つあり、公表できる形になったら移る（URL は変わらない）。
@@ -125,11 +127,12 @@ Dev Container の中と CI では `DJANGO_SETTINGS_MODULE=config.settings_dev` �
 フォルダー名は URL に出ない。**アプリのフォルダー名がそのまま URL** になる
 （`protein` → `/protein/`）。homepage 側で URL を書き足す作業は要らない。
 
-**リポジトリは分けたまま**で、ソースが homepage（公開リポジトリ）に入ることはない。
-homepage のデプロイが、そのときだけこのリポジトリを読んで `wg/<名前>/` に置く。
+**リポジトリは分けたまま**で、ソースが homepage に入ることはない。
+homepage のデプロイが、そのときだけこのリポジトリの `main` を読んで `wg/<名前>/` に置く。
+**`main` に入ったものは、次のデプロイでそのまま本番に載る**（だから `main` はルールセットで守る）。
 
 ```
-funITclub/wg-<名前>（非公開）        ここで開発する
+funITclub/wg-<名前>（公開）          ここで開発する
      ↓ デプロイのときだけ取り込まれる
 App Service の wg/<名前>/            公開はここで動く。URL は /<名前>/
 ```
@@ -140,7 +143,8 @@ App Service の wg/<名前>/            公開はここで動く。URL は /<名
    活動ページは `{app: <名前>_activity, url: <名前>/activity}`、WG が作る Web アプリは `<名前>`
 2. このリポジトリの Secrets に、起動用の2つを入れる
    （`HOMEPAGE_DEPLOY_APP_ID`・`HOMEPAGE_DEPLOY_PRIVATE_KEY`。手順は homepage の `deploy.txt`）
-3. `/edit/` の「WG紹介」で、その WG のカードに登録する。登録先は 2 つある
+3. その WG のカードへの登録（掲載）は、**WG が** `/edit/` の「WG紹介」で行う（ログイン情報は
+   クラブの Classroom に掲示してある）。登録先は 2 つある
    - **活動ページ**（`/<名前>/activity/`）：追加リンクの名前を「活動ページ」、URL を
      `https://funitclub.org/<名前>/activity/` にする
    - **Web アプリ**（`/<名前>/`）：「Webアプリの URL」に `https://funitclub.org/<名前>/` を入れる。
@@ -196,28 +200,36 @@ App Service の wg/<名前>/            公開はここで動く。URL は /<名
 1. **公開サイトに「準備中」で載せる**（WG が立ち上がったらすぐ）。homepage の編集画面
    （`/edit/`）の「WG紹介」→「WGを追加」。状態は「準備中」、「GitHub のチーム」は空欄のまま。
    アプリがまだでも載せる（ほかのメンバーが活動を知って参加できるように）。
-2. このリポジトリの「**Use this template**」→「**Create a new repository**」。
-   - Owner：`funITclub`
-   - 名前：`wg-<WG の名前>`（英小文字とハイフン。例：`wg-countdown`）
-   - **Private**（チームの人だけが見られる。org のメンバーの基本権限は「No permission」にしてある）
-3. **main を守る仕組み**は、テンプレートに入っているので作業は要らない。
-   - VS Code の設定（`main` のままコミットしようとすると新しいブランチを作らせる）と、
-     `.githooks/pre-push`（`main` への push を手元で止める。作業部屋を作るときに自動で有効になる）
-   - GitHub の Rulesets（`main` への push を GitHub 側で断る）は、無料プランでは**非公開の
-     リポジトリに掛けられない**。有料の Team プラン（または教育機関向けの無料アップグレード）に
-     したら、Settings → Rules → Rulesets で次を足す：対象は default branch、Restrict deletions・
-     Block force pushes・Require a pull request（承認 1。メンバーが1人の WG は 0）・
-     Require status checks（`test`）
-4. **WG のチームを作って権限を付ける**。権限は人ごとではなく、チームに付ける。
-   - チームを作る（org の「Teams」→「New team」）。名前はリポジトリと同じ `wg-<WG の名前>`、
-     公開範囲は Visible。作った人（運営）は maintainer として自動で入る。そのままでよい
-   - リポジトリの「Settings → Collaborators and teams」→「Add teams」で、そのチームに **Write** を付ける
+2. **リポジトリをコマンドで作る**（homepage を手元に置いたパソコンで。gh に org の管理者のアカウントでログインしておく）。
+   ```bash
+   GH_TOKEN=$(gh auth token --user <org の管理者のアカウント>) \
+     python manage.py wgjoin_create_repo <WG の名前> --description "何を作る WG か"
+   ```
+   `<WG の名前>` は英小文字・数字・ハイフン（例：`countdown` → `wg-countdown`）。この1回で次が済む
+   （何度流してもよい。詳しくは homepage の [deploy.txt](https://github.com/funITclub/homepage/blob/main/deploy.txt) の「WG のアプリを載せる」）。
+   - このテンプレートから、**公開**のリポジトリ `funITclub/wg-<WG の名前>` を作る
+     （誰でも読めるが、書けるのはチームと運営だけ。org のメンバーの基本権限は「No permission」にしてある）
+   - homepage と同じルールセット「main」を掛ける（下の 3）
+   - チーム `wg-<WG の名前>` を作り、Write を付ける（下の 4）
+   - 最後に「確かめました」と出る。出なければ理由を読んで流し直す
+
+   **GitHub の画面の「Use this template」では作らない。** ルールセットとチームが付かない
+   （作ってしまったら、同じコマンドを流せば足りないところが整う）。
+3. **main はルールセットで守る**（2 のコマンドが掛ける。テンプレートからは引き継がれない）。
+   main に入ったものは、次のデプロイでそのまま本番に載るため。中身は homepage と同じで、default branch が対象。
+   削除・強制 push の禁止、PR 必須・承認 1、`test` の成功が必須、admin は PR の上でだけ迂回できる。
+   - 手元の仕組みもテンプレートに入っている：VS Code の設定（`main` のままコミットしようと
+     すると新しいブランチを作らせる）と、`.githooks/pre-push`（`main` への push を手元で止める。作業部屋を
+     作るときに自動で有効になる）
+4. **WG のチームと権限**（2 のコマンドが作る）。権限は人ごとではなく、チームに付ける。
+   - チームの名前はリポジトリと同じ `wg-<WG の名前>`、公開範囲は Visible。流した運営が maintainer で入る。そのままでよい
+   - リポジトリの「Settings → Collaborators and teams」で、そのチームに **Write** が付いているのを見られる
    - **メンバーは入れない。** 本人が公開サイトの「WG に参加」から入る（下）
 5. **サイトとつなぐ**。1 で載せた WG の「GitHub のチーム」に `wg-<WG の名前>` を入れて保存する。
    WG 一覧のカードに「WG に参加」が出る。
 6. README の先頭を WG 用に書き換える（最初の PR にするとルールの確認にもなる）。
 7. **活動ページを入れる**（立ち上げたらすぐ。Web アプリより先に載せる）。WG の紹介・構想資料・
-   チケット管理を見せる場所で、`/<WG>/activity/` に置く（`<WG>` は WG の名前。英小文字と数字。
+   チケットの様子を見せる場所で、`/<WG>/activity/` に置く（`<WG>` は WG の名前。英小文字と数字。
    例：`countdown`）。
    - [funITclub/claude-plugins](https://github.com/funITclub/claude-plugins) の wg-activity スキル
      （`plugins/wg-activity/skills/wg-activity/SKILL.md`）で、このリポジトリに `<WG>_activity` を作る。
@@ -233,14 +245,16 @@ App Service の wg/<名前>/            公開はここで動く。URL は /<名
      ```
 
    - このリポジトリの Secrets に起動用の2つを入れる（上の「公開」の「載せるときにやること」の 2）
-   - `/edit/` の「WG紹介」で、追加リンクの名前を「活動ページ」、URL を
-     `https://funitclub.org/<WG>/activity/` にする。「Webアプリの URL」は空欄のまま
-   - 活動ページは全画面が公開で、だれでもチケットを作成・編集・削除できる（WG のメンバーに
-     ログインのアカウントを配っていないため）。WG に伝えておく
+   - 載ったら、WG が `/edit/` の「WG紹介」で、追加リンクの名前を「活動ページ」、URL を
+     `https://funitclub.org/<WG>/activity/` にする（ログイン情報は Classroom）。「Webアプリの URL」は空欄のまま
+   - チケットはこのリポジトリの Issue に、メンバーが GitHub で直接書く（活動ページは読んで見せるだけ）。
+     **題名と本文は活動ページで一般公開される**ので、個人の名前・連絡先、パスワードや API キーは書かない
+     （issue フォームの先頭にも書いてある）。担当者・コメント・画像は活動ページに出ない。WG に伝えておく
+   - ステータス・優先度・期日を使うなら、スキルの手順で org の Project のテンプレートを複製する（任意）
 
 `/<WG>/` は、WG が作る Web アプリのために空けておく。活動ページとは別のアプリで、
 Web アプリができたら homepage の `wg/` へ移して公開する（上の「公開」）。`wg-apps.yml` の
-`take` に `<WG>` を足し、WG紹介の状態を「活動中」にして、「Webアプリの URL」に
+`take` に `<WG>` を足す。WG が WG紹介の状態を「活動中」にして、「Webアプリの URL」に
 `https://funitclub.org/<WG>/` を入れる（活動ページの追加リンクはそのまま残す）。
 公表できる形になったら `works/` へ移し、成果物紹介にも登録する。
 
